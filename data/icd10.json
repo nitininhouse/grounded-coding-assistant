@@ -1,0 +1,21 @@
+{
+  "_note": "Mock ICD-10-CM lookup for the take-home. Codes and descriptions are real ICD-10-CM entries; the table is a small subset, not a full code set.",
+  "codes": [
+    { "code": "E11.9",   "description": "Type 2 diabetes mellitus without complications" },
+    { "code": "E11.22",  "description": "Type 2 diabetes mellitus with diabetic chronic kidney disease" },
+    { "code": "N18.31",  "description": "Chronic kidney disease, stage 3a" },
+    { "code": "N18.32",  "description": "Chronic kidney disease, stage 3b" },
+    { "code": "N18.4",   "description": "Chronic kidney disease, stage 4 (severe)" },
+    { "code": "Z79.84",  "description": "Long term (current) use of oral hypoglycemic drugs" },
+    { "code": "I10",     "description": "Essential (primary) hypertension" },
+    { "code": "E78.5",   "description": "Hyperlipidemia, unspecified" },
+    { "code": "I50.22",  "description": "Chronic systolic (congestive) heart failure" },
+    { "code": "J44.9",   "description": "Chronic obstructive pulmonary disease, unspecified" },
+    { "code": "R06.02",  "description": "Shortness of breath" },
+    { "code": "R07.9",   "description": "Chest pain, unspecified" },
+    { "code": "C50.912", "description": "Malignant neoplasm of unspecified site of left female breast" },
+    { "code": "Z85.3",   "description": "Personal history of malignant neoplasm of breast" },
+    { "code": "F32.A",   "description": "Depression, unspecified" },
+    { "code": "M17.11",  "description": "Unilateral primary osteoarthritis, right knee" }
+  ]
+}

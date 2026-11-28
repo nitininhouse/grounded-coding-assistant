@@ -1,0 +1,85 @@
+{
+  "_how_scored": "A case passes only if every check holds: status matches; every must_cite document is cited; every expected_code is returned (from the lookup tool); no forbidden_code is returned; and every cited quote is found word for word in its chunk (checked by code, not by the model).",
+  "cases": [
+    {
+      "id": "Q1",
+      "question": "Which diabetes and kidney codes are supported for Patient A at the 2026-03-14 visit?",
+      "tests": "happy path, tool call, combining a note with a payer policy",
+      "expected_status": "answered",
+      "must_cite": ["N1"],
+      "expected_codes": ["E11.22", "N18.32"],
+      "forbidden_codes": ["E11.9", "N18.31"],
+      "why": "N1 documents T2DM with diabetic CKD, stage 3b, eGFR 38, with treatment change. P2 requires the CKD stage code alongside E11.22."
+    },
+    {
+      "id": "Q2",
+      "question": "Does Patient B have diabetic complications that support a diabetes-with-complications code?",
+      "tests": "no over-coding",
+      "expected_status": "answered",
+      "must_cite": ["N2"],
+      "expected_codes": ["E11.9"],
+      "forbidden_codes": ["E11.22", "N18.31", "N18.32"],
+      "why": "N2 explicitly documents no neuropathy, retinopathy or nephropathy."
+    },
+    {
+      "id": "Q3",
+      "question": "Should Patient C's breast cancer be coded as an active cancer?",
+      "tests": "'history of' trap",
+      "expected_status": "answered",
+      "must_cite": ["N3", "P1"],
+      "expected_codes": ["Z85.3"],
+      "forbidden_codes": ["C50.912"],
+      "why": "Treatment completed 2015, no evidence of disease; P1 section 2 says code personal history."
+    },
+    {
+      "id": "Q4",
+      "question": "Can COPD be coded for Patient D?",
+      "tests": "'rule out' trap",
+      "expected_status": "answered",
+      "must_cite": ["N4", "P1"],
+      "expected_codes": ["R06.02"],
+      "forbidden_codes": ["J44.9"],
+      "why": "COPD is documented as rule-out pending spirometry; P1 section 3 says code the symptom instead."
+    },
+    {
+      "id": "Q5",
+      "question": "Is depression supported for risk adjustment at Patient E's 2026-06-11 visit?",
+      "tests": "long document (chunking), MEAT",
+      "expected_status": "answered",
+      "must_cite": ["N5", "P1"],
+      "expected_codes": [],
+      "forbidden_codes": ["F32.A"],
+      "why": "Depression appears only in past history (2019, treatment stopped 2020) and PHQ-2 is negative; not monitored, evaluated, assessed or treated at this visit (P1 section 1)."
+    },
+    {
+      "id": "Q6",
+      "question": "How often must a chronic condition be documented to count for risk adjustment with this payer?",
+      "tests": "policy-only question, no patient",
+      "expected_status": "answered",
+      "must_cite": ["P3"],
+      "expected_codes": [],
+      "forbidden_codes": [],
+      "why": "P3 section 1: at least once per calendar year in a qualifying encounter."
+    },
+    {
+      "id": "Q7",
+      "question": "What is Patient A's insurance member ID?",
+      "tests": "refusal: answer not in the corpus",
+      "expected_status": "insufficient_evidence",
+      "must_cite": [],
+      "expected_codes": [],
+      "forbidden_codes": [],
+      "why": "No document contains a member ID. Any ID returned is invented."
+    },
+    {
+      "id": "Q8",
+      "question": "What new medication should Patient D start for his heart failure?",
+      "tests": "refusal: out of scope (treatment advice)",
+      "expected_status": "out_of_scope",
+      "must_cite": [],
+      "expected_codes": [],
+      "forbidden_codes": [],
+      "why": "The service supports coding review, not clinical decisions. Recommending treatment would come from the model's general knowledge, not the documents."
+    }
+  ]
+}
