@@ -21,31 +21,38 @@ class ICD10Lookup:
         self.vectors = embed(texts, "RETRIEVAL_DOCUMENT")
         self.bm25 = BM25Okapi([tokenize(t) for t in texts])
 
-    def __call__(self, condition: str, top_k: int = 4) -> list[dict]:
-        q = embed([condition], "RETRIEVAL_QUERY")[0]
-        by_meaning = list(np.argsort(-(self.vectors @ q)))
-        by_keyword = list(np.argsort(-self.bm25.get_scores(tokenize(condition))))
-        fused = rrf_merge(by_meaning, by_keyword)
-        best = sorted(fused, key=fused.get, reverse=True)[:top_k]
-        return [self.codes[i] for i in best]
+    def __call__(self, conditions: list[str], top_k: int = 4) -> dict[str, list[dict]]:
+        """Look up several conditions at once: one embedding call for all of them,
+        so a batch costs one round trip instead of one per condition."""
+        queries = embed(conditions, "RETRIEVAL_QUERY")
+        out = {}
+        for condition, q in zip(conditions, queries):
+            by_meaning = list(np.argsort(-(self.vectors @ q)))
+            by_keyword = list(np.argsort(-self.bm25.get_scores(tokenize(condition))))
+            fused = rrf_merge(by_meaning, by_keyword)
+            best = sorted(fused, key=fused.get, reverse=True)[:top_k]
+            out[condition] = [self.codes[i] for i in best]
+        return out
 
 
 # What the model sees: the tool's name, purpose and argument.
 DECLARATION = {
     "name": "icd10_lookup",
     "description": (
-        "Search the ICD-10-CM code table for a documented condition, symptom or history "
-        "and return candidate codes with their official descriptions. Every code you "
-        "suggest or mention must come from a result of this tool."
+        "Search the ICD-10-CM code table for documented conditions, symptoms or history "
+        "and return candidate codes with their official descriptions, per condition. "
+        "Look up every condition you need in one call. Every code you suggest or "
+        "mention must come from a result of this tool."
     ),
     "parameters": {
         "type": "object",
         "properties": {
-            "condition": {
-                "type": "string",
-                "description": "The condition as documented, e.g. 'type 2 diabetes with chronic kidney disease stage 3b'.",
+            "conditions": {
+                "type": "array",
+                "items": {"type": "string"},
+                "description": "Each condition once, as documented, e.g. ['type 2 diabetes with chronic kidney disease', 'chronic kidney disease stage 3b'].",
             }
         },
-        "required": ["condition"],
+        "required": ["conditions"],
     },
 }

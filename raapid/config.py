@@ -17,6 +17,10 @@ PROMPTS_DIR = ROOT / "prompts"
 
 # Models
 ANSWER_MODEL = os.environ.get("ANSWER_MODEL", "gemini-3.8-flash")
+# Google: "low" is for latency and cost reduction on simple instruction following.
+# The default ("high") spent most of each request thinking. Not "minimal": in earlier
+# work minimal thinking produced invented answers.
+ANSWER_THINKING = os.environ.get("ANSWER_THINKING", "low")
 CHEAP_MODEL = os.environ.get("CHEAP_MODEL", "gemini-3.5-flash-lite")  # context lines, judge fallback
 EMBED_MODEL = "gemini-embedding-001"
 

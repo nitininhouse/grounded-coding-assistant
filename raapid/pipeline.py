@@ -13,7 +13,7 @@ from google.genai import types
 from pydantic import ValidationError
 
 from . import judge
-from .config import ANSWER_MODEL, MAX_TOOL_ROUNDS, MIN_SIMILARITY, MIN_SUPPORT, PROMPT_VERSION, PROMPTS_DIR
+from .config import ANSWER_MODEL, ANSWER_THINKING, MAX_TOOL_ROUNDS, MIN_SIMILARITY, MIN_SUPPORT, PROMPT_VERSION, PROMPTS_DIR
 from .icd10 import DECLARATION, ICD10Lookup
 from .index import Index
 from .llm import Usage, generate
@@ -126,6 +126,7 @@ class Service:
             system_instruction=self.system,
             tools=[types.Tool(function_declarations=[DECLARATION])],
             automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
+            thinking_config=types.ThinkingConfig(thinking_level=ANSWER_THINKING),
             temperature=0,
         )
         looked_up: dict[str, dict] = {}
@@ -138,15 +139,16 @@ class Service:
             contents.append(r.candidates[0].content)  # keep the model's turn as-is (it carries thought signatures)
             replies = []
             for call in calls:
-                condition = str((call.args or {}).get("condition", ""))
+                conditions = [str(c) for c in (call.args or {}).get("conditions", [])][:10]
                 try:
-                    results = self.lookup(condition)
-                    for c in results:
-                        looked_up[c["code"]] = c
+                    results = self.lookup(conditions) if conditions else {}
+                    for found in results.values():
+                        for c in found:
+                            looked_up[c["code"]] = c
                     payload = {"results": results}
                 except Exception as e:  # lookup failure goes back to the model, which can say codes are unavailable
                     payload = {"error": f"lookup failed: {e}"}
-                meta["tool_calls"].append({"condition": condition, "returned": [c["code"] for c in payload.get("results", [])]})
+                meta["tool_calls"].append({"conditions": conditions, "returned": sorted({c["code"] for f in payload.get("results", {}).values() for c in f})})
                 replies.append(types.Part.from_function_response(name=call.name, response=payload))
             contents.append(types.Content(role="user", parts=replies))
         else:
@@ -156,6 +158,7 @@ class Service:
         # 5. Final structured answer, validated, with one repair (decision 6).
         final_config = types.GenerateContentConfig(
             system_instruction=self.system, response_mime_type="application/json", response_schema=Draft, temperature=0,
+            thinking_config=types.ThinkingConfig(thinking_level=ANSWER_THINKING),
         )
         contents.append(types.Content(role="user", parts=[types.Part(text="Now give your final answer in the required JSON format.")]))
         draft, problems = None, []
