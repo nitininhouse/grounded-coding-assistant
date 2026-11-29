@@ -2,7 +2,7 @@
 
 Jev (TypeSafe) takes a `state` and typed questions and returns typed answers with
 probabilities: `choice` picks one option from a fixed set, `noul` returns 0 to 1.
-Without a JEV_API_KEY the same questions go to a small Gemini model through a
+Without a JEV_API_KEY the same questions go to a Gemini model (JUDGE_MODEL) through a
 structured-output schema, so the pipeline runs either way and only the judge changes.
 """
 from typing import Literal
@@ -10,7 +10,7 @@ from typing import Literal
 import httpx
 from pydantic import create_model
 
-from .config import CHEAP_MODEL, JEV_API_KEY
+from .config import JEV_API_KEY, JUDGE_MODEL
 from .llm import Usage, client
 from google.genai import types
 
@@ -21,17 +21,23 @@ class JudgeError(RuntimeError):
     pass
 
 
+# Set by the demo to show how the pipeline behaves when the judge is down.
+simulate_outage = False
+
+
 def ask(state: str, questions: dict, usage: Usage | None = None) -> dict:
     """questions: {name: {"type": "choice", "instructions": ..., "criteria": {option: meaning}}
                    or {"type": "noul", "instructions": ...}}
     returns:      {name: {"choice": option, "probabilities": {...}} or {"noul": float}}"""
+    if simulate_outage:
+        raise JudgeError("judge unavailable (simulated outage)")
     if JEV_API_KEY:
         return _ask_jev(state, questions)
     return _ask_gemini(state, questions, usage)
 
 
 def judge_name() -> str:
-    return "jev" if JEV_API_KEY else f"gemini-fallback ({CHEAP_MODEL})"
+    return "jev" if JEV_API_KEY else f"gemini-fallback ({JUDGE_MODEL})"
 
 
 def _ask_jev(state: str, questions: dict) -> dict:
@@ -66,15 +72,18 @@ def _ask_gemini(state: str, questions: dict, usage: Usage | None) -> dict:
     prompt = f"{state}\n\nAnswer each question about the text above, judging only from the text:\n" + "\n".join(lines)
     try:
         r = client.models.generate_content(
-            model=CHEAP_MODEL,
+            model=JUDGE_MODEL,
             contents=prompt,
-            config=types.GenerateContentConfig(response_mime_type="application/json", response_schema=schema, temperature=0),
+            config=types.GenerateContentConfig(
+                response_mime_type="application/json", response_schema=schema, temperature=0,
+                thinking_config=types.ThinkingConfig(thinking_level="low"),
+            ),
         )
         parsed = schema.model_validate_json(r.text)
     except Exception as e:  # network, rate limit or an unparseable judgement
         raise JudgeError(f"fallback judge failed: {e}") from e
     if usage:
-        usage.add(CHEAP_MODEL, r)
+        usage.add(JUDGE_MODEL, r)
     out = {}
     for name, q in questions.items():
         value = getattr(parsed, name)

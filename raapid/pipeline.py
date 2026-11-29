@@ -38,8 +38,10 @@ SUFFICIENCY_QUESTION = {
     "answerable": {
         "type": "choice",
         "instructions": (
-            "Can the QUESTION be answered using only the CHUNKS? An answer of 'no' or 'not supported' counts "
-            "as answerable when the chunks contain the facts that show it"
+            "Do the CHUNKS contain the documentation needed to answer the QUESTION? ICD-10 codes do not need "
+            "to appear in the chunks: codes come from a separate lookup tool, so judge only whether the "
+            "documentation and rules needed are present. An answer of 'no' or 'not supported' counts as "
+            "answerable when the chunks contain the facts that show it"
         ),
         "criteria": {
             "fully": "the chunks contain everything needed to answer",
@@ -56,6 +58,7 @@ class Service:
         self.lookup = ICD10Lookup()
         self.prompt_version = prompt_version
         self.system = (PROMPTS_DIR / f"system_{prompt_version}.md").read_text()
+        self.simulate_truncated_json = False  # set by the demo to show the repair path
 
     def answer(self, question: str) -> Response:
         t0 = time.perf_counter()
@@ -164,8 +167,11 @@ class Service:
         draft, problems = None, []
         for attempt in range(2):
             r = generate(ANSWER_MODEL, contents, final_config, usage)
+            text = r.text or ""
+            if attempt == 0 and self.simulate_truncated_json:
+                text = text[: len(text) // 2]  # demo: a reply cut off mid-JSON
             try:
-                draft = Draft.model_validate_json(r.text or "")
+                draft = Draft.model_validate_json(text)
                 problems = rule_errors(draft, {c.chunk_id for c in chunks})
             except ValidationError as e:
                 draft, problems = None, [f"the JSON did not match the schema: {e.errors()[:3]}"]
@@ -173,7 +179,7 @@ class Service:
                 break
             meta.setdefault("repairs", []).append(problems)
             if attempt == 0:
-                contents.append(types.Content(role="model", parts=[types.Part(text=r.text or "")]))
+                contents.append(types.Content(role="model", parts=[types.Part(text=text)]))
                 contents.append(types.Content(role="user", parts=[types.Part(text="Your answer has these problems:\n- " + "\n- ".join(problems) + "\nReturn the corrected JSON.")]))
         t = lap("answer", t)
         if problems:

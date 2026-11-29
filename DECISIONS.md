@@ -51,3 +51,13 @@ Each decision lists the options considered, the choice, and why.
 - **Options:** a human reviews everything; a human reviews only flagged answers; tiered by risk.
 - **Choice:** flagged answers (any review_reasons) go to a certified coder first, at the top of the queue; clean answers are not held up inside the tool. One fixed gate stays: no code is added to a patient chart or sent in a payer submission until a certified coder confirms it.
 - **Why:** keeps coders' time on the answers most likely to be wrong, while accepting that checks are not perfect — even lookup-grounded coding left about 1% invalid codes in published work, which at thousands of charts a day is too many to send unseen. A wrong submitted code means billing for a condition the patient does not have. It also matches the payer policy in the corpus (P3 section 3).
+
+## 10. Stack
+- **Choice:** Python, Pydantic, Gemini (`gemini-3.8-flash` to answer, `gemini-3.5-flash-lite` for context lines and the fallback judge, `gemini-embedding-001` for retrieval), NumPy and rank-bm25 for the in-memory index; a CLI, a FastAPI endpoint and a Streamlit demo over one shared pipeline.
+- **Why:** Pydantic makes schema and rule validation short and readable; Gemini covers embeddings, function calling and structured output with one key.
+
+## Changes made after evaluation
+- **Two-step retrieval** (decision 2): notes and rules were first retrieved together, then separately, and finally rules were searched with the question plus the retrieved notes' text. The COPD case showed the rule a note needs ("rule out") is in the note, not the question.
+- **Whole-answer grounding check** (decision 7): the per-claim check only sees sentences that cite something; v1 stated a coding rule with no citation. A judge now also checks the whole answer against all retrieved chunks.
+- **Speed:** thinking level "low" and one batched lookup call per round (prompt v3) cut the average from 23.1 s to 14.2 s and output tokens by 56%, all cases still passing.
+- **Submission gate as a separate field:** `requires_coder_confirmation` is set whenever codes are suggested, independent of `needs_human_review`, so clean answers are not held in the review queue but no code is submitted unconfirmed (decision 9).

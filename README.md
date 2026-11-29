@@ -34,9 +34,10 @@ python ask.py build             # chunk, add context lines, embed: once
 python ask.py "Can COPD be coded for Patient D?"
 python run_evals.py             # the 8-question eval, scored by code
 streamlit run app.py            # demo interface
+uvicorn api:app --port 8000     # HTTP endpoint: POST /answer {"question": "..."}
 ```
 
-The judge uses Jev when `JEV_API_KEY` is set, and otherwise sends the same typed questions to a small Gemini model.
+The judge uses Jev when `JEV_API_KEY` is set, and otherwise sends the same typed questions to Gemini (`gemini-3.8-flash`, low thinking).
 
 ## Evaluation
 
@@ -44,9 +45,9 @@ Eight questions, each built around one coding trap (over-coding, "history of", "
 
 | Prompt | Passed | Avg time | Change |
 |---|---|---|---|
-| v1 | 7/8 | 14.2 s | one-sentence prompt; Q4 stated the rule-out rule from memory |
+| v1 | 7/8 | 14.7 s | one-sentence prompt; Q4 stated the rule-out rule from memory and skipped the symptom code |
 | v2 | 8/8 | 23.1 s | grounding and code rules, two-step retrieval, whole-answer check |
-| v3 | 8/8 | 14.2 s | v2 + one batched lookup per round, thinking level "low" |
+| v3 | 8/8, twice in a row | 18.4 s | v2 + one batched lookup per round, thinking level "low"; judge moved from flash-lite to 3.8-flash after flash-lite gave different answers on repeated runs |
 
 ## Layout
 
@@ -57,6 +58,10 @@ evals/            eval set and saved results per prompt version
 prompts/          system prompt versions
 raapid/           chunking, index, retrieval, judge, ICD-10 tool, schema, pipeline
 ask.py            command line
+api.py            FastAPI endpoint
 run_evals.py      eval runner
-app.py            Streamlit demo
+app.py            Streamlit demo (includes switches to simulate a truncated JSON reply and a judge outage)
+NOTE.md           architecture note
+DECISIONS.md      design decisions, options considered, and why
+TASK2_ANSWERS.md  Task 2 written answers
 ```

@@ -38,6 +38,9 @@ with st.sidebar:
     st.caption(f"Judge: `{judge.judge_name()}`")
     with st.expander(f"Prompt {version}"):
         st.code((ROOT / "prompts" / f"system_{version}.md").read_text(), language="markdown")
+    st.header("Failure demos")
+    sim_json = st.checkbox("Cut the first JSON answer in half", help="Shows the validation and one-repair path.")
+    sim_judge = st.checkbox("Judge is down", help="Shows the service failing closed instead of answering unchecked.")
 
 st.title("🩺 Grounded Coding Assistant")
 st.caption("Answers coding questions only from the clinical notes and coding rules in the corpus, with citations, tool-sourced ICD-10 codes and review flags.")
@@ -51,7 +54,12 @@ with ask_tab:
     question = st.text_input("Question", value=examples[pick])
     if st.button("Ask", type="primary", disabled=not question.strip()):
         with st.spinner("Running the pipeline…"):
-            st.session_state.result = service(version).answer(question)
+            svc = service(version)
+            svc.simulate_truncated_json, judge.simulate_outage = sim_json, sim_judge
+            try:
+                st.session_state.result = svc.answer(question)
+            finally:
+                svc.simulate_truncated_json, judge.simulate_outage = False, False
             st.session_state.version = version
 
     resp = st.session_state.get("result")
@@ -121,6 +129,10 @@ with ask_tab:
                     kind = "rule" if r["chunk_id"].startswith("P") else "note"
                     chunk = idx.by_id[r["chunk_id"]]
                     st.markdown(f"`{r['chunk_id']}` ({kind}, similarity {r['similarity']}) — {chunk.label}")
+        if m.get("repairs"):
+            with st.expander("Validation repairs"):
+                for i, problems in enumerate(m["repairs"], 1):
+                    st.markdown(f"Attempt {i} failed: " + "; ".join(str(p) for p in problems))
         if m.get("tool_calls"):
             with st.expander("Tool calls"):
                 for call in m["tool_calls"]:

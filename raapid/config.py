@@ -21,7 +21,10 @@ ANSWER_MODEL = os.environ.get("ANSWER_MODEL", "gemini-3.8-flash")
 # The default ("high") spent most of each request thinking. Not "minimal": in earlier
 # work minimal thinking produced invented answers.
 ANSWER_THINKING = os.environ.get("ANSWER_THINKING", "low")
-CHEAP_MODEL = os.environ.get("CHEAP_MODEL", "gemini-3.5-flash-lite")  # context lines, judge fallback
+CHEAP_MODEL = os.environ.get("CHEAP_MODEL", "gemini-3.5-flash-lite")  # context lines at index time
+# Judge fallback (no Jev key). flash-lite gave different answers on repeated runs of the same
+# question (2 "not", 2 "fully", 2 "partially" in 6 runs); 3.8-flash at low thinking was consistent.
+JUDGE_MODEL = os.environ.get("JUDGE_MODEL", "gemini-3.8-flash")
 EMBED_MODEL = "gemini-embedding-001"
 
 # Chunking (decision 1). ~220 words is roughly 300 tokens.
@@ -41,4 +44,4 @@ MAX_TOOL_ROUNDS = 4
 # Judge thresholds (decision 7): a claim below this support probability is removed and flagged.
 MIN_SUPPORT = 0.5
 
-PROMPT_VERSION = os.environ.get("PROMPT_VERSION", "v2")
+PROMPT_VERSION = os.environ.get("PROMPT_VERSION", "v3")
