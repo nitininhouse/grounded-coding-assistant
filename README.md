@@ -6,18 +6,28 @@ Built for the RAAPID Applied AI Engineer take-home. All documents are synthetic;
 
 ## How it works
 
+```mermaid
+flowchart LR
+    Q([Question]) --> S{Scope check}
+    S -->|not coding| X1[out_of_scope]
+    S -->|coding| N[Search patient notes]
+    N --> R[Search coding rules]
+    R --> A{Answerable?}
+    A -->|no| X2[insufficient_evidence]
+    A -->|yes| L[LLM + ICD-10 lookup tool]
+    L --> J[Validate JSON]
+    J --> C[Check codes and claims]
+    C --> O([Answer + review flags])
 ```
-question
-  → scope check (judge)              treatment advice or unrelated → out_of_scope
-  → retrieve patient notes           BM25 + embeddings, merged with Reciprocal Rank Fusion
-  → retrieve rules                   searched with the question + the notes' own text
-  → answerable from these chunks?    judge; "not" → insufficient_evidence
-  → answer model + icd10_lookup      our own tool loop, capped at 4 rounds
-  → structured JSON                  Pydantic schema + business rules, one repair retry
-  → checks                           codes must come from the tool; each claim and the
-                                     whole answer checked against the chunks (judge)
-  → response with review flags
-```
+
+| Step | How |
+|---|---|
+| Scope check | Judge: coding question, treatment advice, or unrelated |
+| Search | BM25 + embeddings merged with Reciprocal Rank Fusion; rules searched with the question plus the notes' own text |
+| Answerable? | Judge decides if the chunks contain the answer; if not, no LLM call |
+| LLM + tool | Our own tool loop, capped at 4 rounds; codes come only from `icd10_lookup` |
+| Validate JSON | Pydantic schema + business rules, one repair retry |
+| Check | Codes not returned by the tool are removed; each claim and the whole answer checked against the chunks |
 
 Every design decision, the options considered and why, is in [DECISIONS.md](DECISIONS.md).
 
