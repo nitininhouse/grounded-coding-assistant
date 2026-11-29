@@ -25,7 +25,8 @@ MAX_CHUNK_WORDS = 220
 OVERLAP_WORDS = 30
 
 # Retrieval (decision 2)
-TOP_K = 5
+TOP_K_NOTES = 5  # patient note chunks
+TOP_K_RULES = 3  # coding guideline and payer policy chunks, searched separately
 RRF_K = 60
 # Below this best cosine similarity the corpus has nothing on the topic (decision 3).
 MIN_SIMILARITY = 0.55
