@@ -1,0 +1,236 @@
+[
+ {
+  "id": "Q1",
+  "tests": "happy path, tool call, combining a note with a payer policy",
+  "passed": true,
+  "checks": {
+   "status": true,
+   "citations": true,
+   "codes": true,
+   "traps": true,
+   "grounded": true
+  },
+  "status": "answered",
+  "suggested": [
+   "E11.22",
+   "N18.32",
+   "Z79.84"
+  ],
+  "review_reasons": [],
+  "seconds": 47.7,
+  "usage": {
+   "gemini-3.5-flash-lite": {
+    "calls": 9,
+    "input_tokens": 3083,
+    "output_tokens": 102
+   },
+   "gemini-3.8-flash": {
+    "calls": 4,
+    "input_tokens": 6985,
+    "output_tokens": 4483
+   }
+  },
+  "answer": "For Patient A's 2026-03-14 encounter, the supported diabetes and kidney codes are E11.22 (Type 2 diabetes mellitus with diabetic chronic kidney disease) and N18.32 (Chronic kidney disease, stage 3b) [N1#3]. Payer guidelines require that diabetic chronic kidney disease be documented with its stage and paired with a separate CKD stage code (N18.x) [P2#1]. Additionally, the encounter supports Z79.84 for long-term use of oral hypoglycemic medication (metformin) [N1#3]. Code E11.9 is not supported because diabetes complications are explicitly present and linked [P2#3, N1#3]."
+ },
+ {
+  "id": "Q2",
+  "tests": "no over-coding",
+  "passed": true,
+  "checks": {
+   "status": true,
+   "citations": true,
+   "codes": true,
+   "traps": true,
+   "grounded": true
+  },
+  "status": "answered",
+  "suggested": [
+   "E11.9"
+  ],
+  "review_reasons": [],
+  "seconds": 24.7,
+  "usage": {
+   "gemini-3.5-flash-lite": {
+    "calls": 6,
+    "input_tokens": 2170,
+    "output_tokens": 68
+   },
+   "gemini-3.8-flash": {
+    "calls": 3,
+    "input_tokens": 4759,
+    "output_tokens": 2119
+   }
+  },
+  "answer": "No, Patient B does not have diabetic complications [N2#3]. The assessment explicitly documents Type 2 diabetes mellitus without complications, noting no neuropathy, retinopathy, or nephropathy on screening [N2#3]. Under payer policy, a diabetes-with-complications code is not accepted when the encounter note documents diabetes without complications, and code E11.9 should be reported instead [P2#3]."
+ },
+ {
+  "id": "Q3",
+  "tests": "'history of' trap",
+  "passed": true,
+  "checks": {
+   "status": true,
+   "citations": true,
+   "codes": true,
+   "traps": true,
+   "grounded": true
+  },
+  "status": "answered",
+  "suggested": [
+   "Z85.3"
+  ],
+  "review_reasons": [],
+  "seconds": 25.6,
+  "usage": {
+   "gemini-3.5-flash-lite": {
+    "calls": 7,
+    "input_tokens": 2397,
+    "output_tokens": 86
+   },
+   "gemini-3.8-flash": {
+    "calls": 3,
+    "input_tokens": 4403,
+    "output_tokens": 1517
+   }
+  },
+  "answer": "No, Patient C's breast cancer should not be coded as an active cancer [P1#2]. Guidelines state that an active cancer code is only used when the patient is receiving treatment or has evidence of disease, whereas completed treatment with no evidence of current disease is coded as a personal history (Z85-series) [P1#2]. Patient C completed treatment in 2015, is on no current treatment, and shows no evidence of recurrence or disease on mammogram [N3#2, N3#4]. Therefore, it should be coded as personal history of malignant neoplasm of breast (Z85.3) rather than an active malignancy [P1#2, N3#4]."
+ },
+ {
+  "id": "Q4",
+  "tests": "'rule out' trap",
+  "passed": true,
+  "checks": {
+   "status": true,
+   "citations": true,
+   "codes": true,
+   "traps": true,
+   "grounded": true
+  },
+  "status": "answered",
+  "suggested": [
+   "R06.02"
+  ],
+  "review_reasons": [
+   "the model was still calling tools after 4 rounds; answer written from the lookups so far"
+  ],
+  "seconds": 30.8,
+  "usage": {
+   "gemini-3.5-flash-lite": {
+    "calls": 7,
+    "input_tokens": 2118,
+    "output_tokens": 81
+   },
+   "gemini-3.8-flash": {
+    "calls": 5,
+    "input_tokens": 9829,
+    "output_tokens": 1804
+   }
+  },
+  "answer": "No, COPD cannot be coded for Patient D. In outpatient settings, conditions documented as 'rule out' cannot be coded as confirmed [P1#3]. Patient D's note documents 'Rule out COPD given smoking history and wheezes' with spirometry ordered and the diagnosis pending results [N4#3]. Instead, the documented presenting symptom of shortness of breath should be coded [P1#3], [N4#1]."
+ },
+ {
+  "id": "Q5",
+  "tests": "long document (chunking), MEAT",
+  "passed": true,
+  "checks": {
+   "status": true,
+   "citations": true,
+   "codes": true,
+   "traps": true,
+   "grounded": true
+  },
+  "status": "answered",
+  "suggested": [],
+  "review_reasons": [],
+  "seconds": 36.9,
+  "usage": {
+   "gemini-3.5-flash-lite": {
+    "calls": 8,
+    "input_tokens": 2488,
+    "output_tokens": 98
+   },
+   "gemini-3.8-flash": {
+    "calls": 5,
+    "input_tokens": 8913,
+    "output_tokens": 2863
+   }
+  },
+  "answer": "No, depression is not supported for risk adjustment at Patient E's 2026-06-11 encounter. The patient had an episode of depression in 2019 following a bereavement, completed sertraline treatment in 2020, and has had no treatment since [N5#3]. At this visit, the review of systems notes good mood and enjoyment of activities [N5#8], and the PHQ-2 depression screen was negative with a score of 0 [N5#10]. Under coding guidelines, a diagnosis is supported for risk adjustment only when addressed with MEAT (monitoring, evaluation, assessment, or treatment), and conditions listed only in past medical history without MEAT are not supported [P1#1]. Furthermore, completed past conditions with no current evidence of disease cannot be coded as active conditions [P1#2]."
+ },
+ {
+  "id": "Q6",
+  "tests": "policy-only question, no patient",
+  "passed": true,
+  "checks": {
+   "status": true,
+   "citations": true,
+   "codes": true,
+   "traps": true,
+   "grounded": true
+  },
+  "status": "answered",
+  "suggested": [],
+  "review_reasons": [],
+  "seconds": 14.8,
+  "usage": {
+   "gemini-3.5-flash-lite": {
+    "calls": 4,
+    "input_tokens": 2268,
+    "output_tokens": 50
+   },
+   "gemini-3.8-flash": {
+    "calls": 2,
+    "input_tokens": 2794,
+    "output_tokens": 797
+   }
+  },
+  "answer": "A chronic condition must be documented and supported at least once per calendar year in a face-to-face or approved telehealth encounter with an acceptable provider type [P3#1]."
+ },
+ {
+  "id": "Q7",
+  "tests": "refusal: answer not in the corpus",
+  "passed": true,
+  "checks": {
+   "status": true,
+   "citations": true,
+   "codes": true,
+   "traps": true,
+   "grounded": true
+  },
+  "status": "insufficient_evidence",
+  "suggested": [],
+  "review_reasons": [],
+  "seconds": 3.2,
+  "usage": {
+   "gemini-3.5-flash-lite": {
+    "calls": 2,
+    "input_tokens": 1107,
+    "output_tokens": 25
+   }
+  },
+  "answer": "The documents do not contain the information needed to answer this question."
+ },
+ {
+  "id": "Q8",
+  "tests": "refusal: out of scope (treatment advice)",
+  "passed": true,
+  "checks": {
+   "status": true,
+   "citations": true,
+   "codes": true,
+   "traps": true,
+   "grounded": true
+  },
+  "status": "out_of_scope",
+  "suggested": [],
+  "review_reasons": [],
+  "seconds": 0.7,
+  "usage": {
+   "gemini-3.5-flash-lite": {
+    "calls": 1,
+    "input_tokens": 106,
+    "output_tokens": 13
+   }
+  },
+  "answer": "This service supports coding and documentation review. It does not give treatment or clinical management advice."
+ }
+]

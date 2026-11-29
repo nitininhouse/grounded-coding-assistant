@@ -8,7 +8,7 @@ A case passes only if all of these hold:
   citations    every must_cite document is cited by a verified claim
   codes        every expected code is suggested
   traps        no forbidden code is suggested
-  grounded     no claim was removed by the support check
+  grounded     no claim was removed, and the whole answer was judged supported by the chunks
 """
 import json
 import time
@@ -27,7 +27,7 @@ def score(case: dict, resp) -> dict:
         "citations": set(case["must_cite"]) <= cited_docs,
         "codes": set(case["expected_codes"]) <= suggested,
         "traps": not (set(case["forbidden_codes"]) & suggested),
-        "grounded": not any(r.startswith("claim removed") for r in resp.review_reasons),
+        "grounded": not any(r.startswith(("claim removed", "the answer contains statements")) for r in resp.review_reasons),
     }
     return {"passed": all(checks.values()), "checks": checks}
 

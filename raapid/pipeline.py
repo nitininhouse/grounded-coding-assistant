@@ -213,6 +213,20 @@ class Service:
                 citations.append(Citation(**cite.model_dump(), verified=True, support=round(s, 2)))
         if draft.status == "answered" and not any(c.verified for c in citations):
             review.append("no claim in the answer was verified against its source")
+
+        # 8. The whole answer against all retrieved chunks. The per-claim check above
+        # only sees sentences that cite something; a rule stated from the model's own
+        # knowledge with no citation would pass it unseen (eval Q4, prompt v1).
+        if draft.status == "answered":
+            whole = {"grounded": {"type": "noul", "instructions": "Every statement in the ANSWER is supported by the CHUNKS"}}
+            evidence = "\n\n".join(f"[{c.chunk_id}]\n{c.text}" for c in chunks)
+            try:
+                g = judge.ask(f"ANSWER:\n{draft.answer}\n\nCHUNKS:\n{evidence}", whole, usage)["grounded"]["noul"]
+                meta["answer_grounded"] = round(g, 2)
+                if g < MIN_SUPPORT:
+                    review.append(f"the answer contains statements not supported by the retrieved chunks (grounded {g:.2f})")
+            except judge.JudgeError as e:
+                review.append(f"whole-answer grounding check unavailable ({e})")
         lap("support_check", t)
 
         return finish(Response(
