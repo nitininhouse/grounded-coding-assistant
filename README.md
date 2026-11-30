@@ -6,6 +6,11 @@ Built for the RAAPID Applied AI Engineer take-home. All documents are synthetic;
 
 ## How it works
 
+![Architecture](docs/architecture.png)
+
+<details>
+<summary>Mermaid source</summary>
+
 ```mermaid
 flowchart LR
     Q([Question]) --> S{Scope check}
@@ -19,6 +24,8 @@ flowchart LR
     J --> C[Check codes and claims]
     C --> O([Answer + review flags])
 ```
+
+</details>
 
 | Step | How |
 |---|---|
